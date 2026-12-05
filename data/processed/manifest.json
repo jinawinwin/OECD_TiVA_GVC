@@ -1,32 +1,32 @@
 {
- "fetched_at": "2026-11-08T23:07:23+00:00",
+ "fetched_at": "2026-12-05T06:06:40+00:00",
  "source": "https://sdmx.oecd.org/public/rest",
  "agency": "OECD.STI.PIE",
- "edition": 2025,
+ "edition": 2026,
  "flows": [
   {
    "id": "DSD_TIVA_EXGRVA@DF_EXGRVA",
-   "version": "1.1",
-   "name": "Trade in Value Added (TiVA) 2025 edition: Origin of value added in gross exports",
+   "version": "1.2",
+   "name": "Trade in Value Added (TiVA) 2026 edition: Origin of value added in gross exports",
    "service": "https://sdmx.oecd.org/sti-public/rest"
   },
   {
    "id": "DSD_TIVA_MAINLV@DF_MAINLV",
-   "version": "1.1",
-   "name": "Trade in Value Added (TiVA) 2025 edition: Principal Indicators, levels",
+   "version": "1.2",
+   "name": "Trade in Value Added (TiVA) 2026 edition: Principal Indicators, levels",
    "service": "https://sdmx.oecd.org/sti-public/rest"
   },
   {
    "id": "DSD_TIVA_MAINSH@DF_MAINSH",
-   "version": "1.1",
-   "name": "Trade in Value Added (TiVA) 2025 edition: Principal Indicators, shares",
+   "version": "1.2",
+   "name": "Trade in Value Added (TiVA) 2026 edition: Principal Indicators, shares",
    "service": "https://sdmx.oecd.org/sti-public/rest"
   }
  ],
  "blocks": {
   "levels": {
    "flow": "DSD_TIVA_MAINLV@DF_MAINLV",
-   "rows": 1082788,
+   "rows": 1160130,
    "measures": [
     "DFD_FVA",
     "EXGR",
@@ -40,7 +40,7 @@
   },
   "shares": {
    "flow": "DSD_TIVA_MAINSH@DF_MAINSH",
-   "rows": 404544,
+   "rows": 433440,
    "measures": [
     "EXGR_DVA",
     "EXGR_FVA",
@@ -49,7 +49,7 @@
   },
   "forward_source": {
    "flow": "DSD_TIVA_EXGRVA@DF_EXGRVA",
-   "rows": 129276,
+   "rows": 46170,
    "measures": [
     "EXGRVA"
    ]
@@ -78,55 +78,55 @@
   }
  },
  "missing_codes": {},
- "latest_year": 2022,
+ "latest_year": 2024,
  "partner_years": [
   2000,
   2005,
   2010,
   2015,
-  2018,
-  2019,
   2020,
   2021,
-  2022
+  2022,
+  2023,
+  2024
  ],
- "requests": 72,
+ "requests": 71,
  "signature": {
   "flows": [
    [
     "DSD_TIVA_EXGRVA@DF_EXGRVA",
-    "1.1",
-    "Trade in Value Added (TiVA) 2025 edition: Origin of value added in gross exports"
+    "1.2",
+    "Trade in Value Added (TiVA) 2026 edition: Origin of value added in gross exports"
    ],
    [
     "DSD_TIVA_FDVA@DF_FDVA",
-    "1.1",
-    "Trade in Value Added (TiVA) 2025 edition: Origin of value added in final demand"
+    "1.2",
+    "Trade in Value Added (TiVA) 2026 edition: Origin of value added in final demand"
    ],
    [
     "DSD_TIVA_IMGRVA@DF_IMGRVA",
-    "1.1",
-    "Trade in Value Added (TiVA) 2025 edition: Origin of value added in gross imports"
+    "1.2",
+    "Trade in Value Added (TiVA) 2026 edition: Origin of value added in gross imports"
    ],
    [
     "DSD_TIVA_MAINLV@DF_MAINLV",
-    "1.1",
-    "Trade in Value Added (TiVA) 2025 edition: Principal Indicators, levels"
+    "1.2",
+    "Trade in Value Added (TiVA) 2026 edition: Principal Indicators, levels"
    ],
    [
     "DSD_TIVA_MAINSH@DF_MAINSH",
-    "1.1",
-    "Trade in Value Added (TiVA) 2025 edition: Principal Indicators, shares"
+    "1.2",
+    "Trade in Value Added (TiVA) 2026 edition: Principal Indicators, shares"
    ]
   ],
   "config": "458c961e06d277aa"
  },
  "hash": {
-  "levels": "a542eea19be21607",
-  "shares": "20cffd32e6a14478",
-  "forward_source": "3743e95efb63727b",
-  "destination": "b8cb4cea28809a59",
-  "origin_backward": "cae34e78a298f82f",
-  "origin_forward": "55d5ccf885121729"
+  "levels": "3fecc5ce5cc1c051",
+  "shares": "fe763217e756afbb",
+  "forward_source": "578bae84e0595693",
+  "destination": "682f2bfa31c5c2bb",
+  "origin_backward": "1da59e67c232d1b1",
+  "origin_forward": "777d2078015b3858"
  }
 }
