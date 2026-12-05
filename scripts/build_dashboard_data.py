@@ -185,13 +185,28 @@ class Builder:
         ex = grid(rl[rl["source"] == world])
         dva = grid(rl[rl["source"].isin(rest)])
         A = self.A
-        n = len(self.econ)
+        others = [j for j, e in enumerate(self.econ) if e != row]
+        # EXGRVA는 일부 연도(1995, 2000, 2005, 2010, 2015, 최근 5년)만 있다. 그 사이 연도는 기타 세계 값을
+        # 개별 경제 합계에 대한 비율로 바꿔 산업별로 선형 보간한 뒤 그해 개별 경제 합계에 곱해 추정한다.
+        filled = set()
+        for arr, m in ((ex, "EXGR"), (dva, "EXGR_DVA")):
+            named = np.nansum(A[m][others], axis=0)
+            ratio = safe_div(arr, named)
+            yrs = np.arange(len(self.years))
+            for k in range(len(self.acts)):
+                have = np.isfinite(ratio[k])
+                if have.sum() >= 2:
+                    miss = ~have & (yrs > yrs[have].min()) & (yrs < yrs[have].max())
+                    arr[k, miss] = np.interp(yrs[miss], yrs[have], ratio[k, have]) * named[k, miss]
+                    filled |= {self.years[y] for y in yrs[miss]}
+        if filled:
+            self.qa["rest_of_world_interpolated_years"] = sorted(filled)
+            log.info("기타 세계 총수출·국내부가가치 보간 연도 %s", sorted(filled))
         for m in LEVELS + ["EXGR_DVASH", "EXGR_FVASH", "EXGR_DVAFXSH"]:
             A[m][i] = np.nan          # MAINLV·MAINSH의 WXD는 나머지 일부라 쓰지 않는다
         A["EXGR"][i], A["EXGR_DVA"][i] = ex, dva
         A["EXGR_FVA"][i] = ex - dva
         if world in self.ai:
-            others = [j for j, e in enumerate(self.econ) if e != row]
             named = np.nansum(A["VALU"][others], axis=0)
             A["VALU"][i] = A["VALU"][self.ai[world]] - named
             share = safe_div(named, A["VALU"][self.ai[world]], 100)
