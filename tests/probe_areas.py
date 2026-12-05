@@ -44,3 +44,23 @@ q = de.pivot_table(index="VALUE_ADDED_SOURCE_AREA", columns="EXPORTING_AREA", va
 q["in_config"] = q.index.isin(econ)
 print(f"\n== EXGRVA {year}, 원천 지역별 KOR·DEU 총수출 내 부가가치 ==")
 print(q.sort_values("KOR", ascending=False).to_string())
+
+# 차원별 허용 지역 코드 (내용 제약)
+for f in (fs, fe):
+    for d in f.dims:
+        if "AREA" in d:
+            codes = f.codes(d)
+            print(f"\n{f.flow.id} {d}: {len(codes)}개, 설정 외 {sorted(set(codes) - econ)}")
+
+# 지역 'unspecified' 묶음을 수출 지역으로 받을 수 있는지, 대상국으로 나오는지
+rest = [c for c in fe.codes("EXPORTING_AREA") if c.endswith("_X") or c in ("E_O", "O_O", "WXD", "KEN", "MUS", "ZMB")]
+if rest:
+    dx = c.data(fe, {"VALUE_ADDED_SOURCE_AREA": ["W"], "VALUE_ADDED_SOURCE_ACTIVITY": ["_T"], "EXPORTING_AREA": rest,
+                     "EXPORTING_ACTIVITY": ["_T"]}, year, year)
+    print(f"\n== EXGRVA {year}, 원천 W, 수출 지역별 총수출 ==")
+    print(dx.groupby("EXPORTING_AREA")["value"].sum().to_string())
+dp = c.data(fs, {"MEASURE": ["EXGR"], "REF_AREA": ["KOR"], "ACTIVITY": ["_T"]}, year, year)
+dp = dp.set_index("COUNTERPART_AREA")["value"]
+print(f"\n== MAINLV {year}, KOR 총수출 상대국 중 설정 외 ==")
+print(dp[~dp.index.isin(econ)].to_string())
+print("W", dp.get("W"), "설정 경제 합", dp[dp.index.isin(econ)].sum())
