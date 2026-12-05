@@ -15,8 +15,8 @@ regions:
     label: 중동
     label_en: Middle East
     default_activity: _T
-    note: TiVA 2025년판에 포함된 중동 경제와 인접한 이집트, 튀르키예를 포함합니다.
-    note_en: Includes the Middle Eastern economies covered by TiVA 2025 and the neighbouring economies of Egypt and Türkiye.
+    note: TiVA에 포함된 중동 경제와 인접한 이집트, 튀르키예를 포함합니다.
+    note_en: Includes the Middle Eastern economies covered by TiVA and the neighbouring economies of Egypt and Türkiye.
     members: [ISR, JOR, SAU, ARE, TUR, EGY]
   SOUTHAM:
     label: 남미
@@ -288,3 +288,6 @@ area_labels:
   UKR: 우크라이나
   ARE: 아랍에미리트
   VNM: 베트남
+  KEN: 케냐
+  MUS: 모리셔스
+  ZMB: 잠비아

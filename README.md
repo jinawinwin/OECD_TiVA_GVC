@@ -8,7 +8,7 @@ This repository collects OECD Trade in Value Added (TiVA) data with GitHub Actio
 
 ![World map view of the dashboard](.github/readme/world-map-en.png)
 
-- **Data** OECD TiVA 2025 edition, 1995 to 2022, 80 economies and the rest of the world, 50 industries (ISIC Rev.4)
+- **Data** OECD TiVA 2026 edition, 1995 to 2024, 83 economies and the rest of the world, 50 industries (ISIC Rev.4)
 - **Languages** English and Korean. Use the **한국어 | English** tab in the header, or add `?lang=en` or `?lang=ko` to the address to share a specific language. Without either, the dashboard follows the first language set in the browser.
 - **Updates** On the 5th of every month GitHub Actions checks the TiVA edition on the OECD API and downloads the full data again only when a new edition is released or the configuration changes.
 
@@ -64,8 +64,9 @@ The OECD registers the TiVA dataflows at the main address (`sdmx.oecd.org/public
 | destination | MAINLV | Gross exports and value added in final demand by partner |
 | origin_backward | Origin of value added in gross exports (EXGRVA) | Value added from each source economy in the gross exports of each exporting economy and industry |
 | origin_forward | EXGRVA | Value added of each source economy and industry embodied in each partner's exports |
+| rest_levels | EXGRVA | Gross exports and value added of the rest of the world by industry, used to rebuild the rest of the world from its regional parts |
 
-Partner blocks cover 2000, 2005, 2010, 2015 and the latest five years, for all industries, manufacturing and the focus industries. The 2025 edition of the API distinguishes share bases with a unit of measure dimension (UNIT_MEASURE) rather than the indicator codes in the TiVA guide (such as EXGR_FVASH), so the collection uses the codes the API actually serves.
+Partner blocks cover 2000, 2005, 2010, 2015 and the latest five years, for all industries, manufacturing and the focus industries. The 2025 edition of the API distinguishes share bases with a unit of measure dimension (UNIT_MEASURE) rather than the indicator codes in the TiVA guide (such as EXGR_FVASH), so the collection uses the codes the API actually serves. From the 2026 edition the rest of the world is split into regional unspecified parts (A2_X, S3_X, E_O and others) that appear only as partners and as EXGRVA areas. The collection folds them into WXD, and the build derives the rest of the world's gross exports and domestic and foreign value added from EXGRVA and its value added as world (W) minus the individual economies.
 
 When a request would exceed the configured size, it is split along the dimension with the most codes, and requests that the server rejects for size are split further and retried. HTTP 429 responses follow `Retry-After`. Downloaded pieces are cached in `data/cache/`, so an interrupted run resumes where it stopped. To change the scope, edit `config/tiva.yaml` and push.
 

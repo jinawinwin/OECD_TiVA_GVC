@@ -146,6 +146,7 @@ class Builder:
             self.A.setdefault(m, np.full(shape, np.nan))
         log.info("국가×산업: 경제 %d, 집계 %d, 산업 %d, 연도 %d~%d", len(self.econ), len(self.aggs), len(self.acts),
                  self.years[0], self.years[-1])
+        self.rest_from_parts = self._rest_of_world_levels()
 
         # 상대국 자료 (모두 백만 달러). 비중은 partner_tables에서 총수출로 나눠 계산한다
         dest = self._read("destination", main_cols)[keep]
@@ -156,6 +157,52 @@ class Builder:
                                             "VALUE_ADDED_SOURCE_ACTIVITY": "activity"})
         fwd = fwd.assign(measure="DVA_FX")[keep] if not fwd.empty else fwd.reindex(columns=keep)
         self.pa = pd.concat([x for x in (dest, back, fwd) if not x.empty] or [dest], ignore_index=True)
+
+    def _rest_of_world_levels(self) -> bool:
+        """2026년판부터 기타 세계(WXD)가 지역별 미분류 묶음으로 나뉘어 MAINLV의 WXD는 작은 나머지만 담는다.
+        EXGRVA에서 받은 묶음(수집 시 rest_levels 블록)으로 기타 세계 전체의 총수출과 국내·해외 부가가치를 다시 만든다.
+        부가가치(VALU)는 세계(W)에서 개별 경제 합계를 뺀 나머지로 둔다. 묶음이 없는 판이면 아무것도 바꾸지 않는다."""
+        row = self.cfg["codes"]["rest_of_world"]
+        parts = set(self.cfg["codes"].get("rest_of_world_parts") or [])
+        world = self.cfg["codes"]["world"]
+        rl = self._read("rest_levels", {"VALUE_ADDED_SOURCE_AREA": "source", "EXPORTING_AREA": "area",
+                                        "EXPORTING_ACTIVITY": "activity"})
+        if rl.empty or row not in self.ai or not rl["area"].isin(parts).any() or not (rl["source"] == world).any():
+            return False
+        rest = parts | {row}
+        rl = rl[rl["area"].isin(rest)]
+        i = self.ai[row]
+        shape = (len(self.acts), len(self.years))
+
+        def grid(df):
+            g = df.groupby(["activity", "year"])["value"].sum()
+            arr = np.full(shape, np.nan)
+            for (k, y), v in g.items():
+                if k in self.ki and int(y) in self.yi:
+                    arr[self.ki[k], self.yi[int(y)]] = v
+            return arr
+
+        ex = grid(rl[rl["source"] == world])
+        dva = grid(rl[rl["source"].isin(rest)])
+        A = self.A
+        n = len(self.econ)
+        for m in LEVELS + ["EXGR_DVASH", "EXGR_FVASH", "EXGR_DVAFXSH"]:
+            A[m][i] = np.nan          # MAINLV·MAINSH의 WXD는 나머지 일부라 쓰지 않는다
+        A["EXGR"][i], A["EXGR_DVA"][i] = ex, dva
+        A["EXGR_FVA"][i] = ex - dva
+        if world in self.ai:
+            others = [j for j, e in enumerate(self.econ) if e != row]
+            named = np.nansum(A["VALU"][others], axis=0)
+            A["VALU"][i] = A["VALU"][self.ai[world]] - named
+            share = safe_div(named, A["VALU"][self.ai[world]], 100)
+            t = self.ki.get(self.cfg["codes"]["total_activity"])
+            if t is not None:
+                v = share[t][np.isfinite(share[t])]
+                self.check("기타 세계를 뺀 개별 경제의 세계 부가가치 비중 (%, 전 산업 최솟값, 90 이상이어야 함)",
+                           float(v.min()) if v.size else None, ok=bool(v.size == 0 or v.min() >= 90),
+                           name_en="Share of world value added covered by individual economies excluding the rest of the world (%, all industries, minimum, expected at least 90)")
+        log.info("기타 세계(%s)를 지역별 미분류 묶음 %d개와 합쳐 다시 계산", row, len(set(rl["area"]) & parts))
+        return True
 
     # ------------------------------------------------------------- derive
     def derive(self):
@@ -220,7 +267,7 @@ class Builder:
         own_tot = A["EXGR_DVA"][:, t:t + 1, :]
         world_share = safe_div(self.world["EXGR_DVA"], self.world["EXGR_DVA"][t:t + 1, :])
         A["rca"] = safe_div(safe_div(A["EXGR_DVA"], own_tot), world_share[None])
-        if "W" in self.ai:
+        if "W" in self.ai and not self.rest_from_parts:   # 묶음으로 다시 만든 경우 WXD 부가가치가 나머지라 위 비중 점검으로 대신한다
             wi = self.ai["W"]
             off = A["VALU"][wi]
             rel = np.abs(safe_div(off - self.world["VALU"], self.world["VALU"], 100))

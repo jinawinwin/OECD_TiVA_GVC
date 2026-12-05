@@ -18,14 +18,17 @@ codes:
   rest_of_world: WXD
   total_activity: _T
   manufacturing: C
-  # 80개 개별 경제 + 기타 세계(WXD)
+  # 83개 개별 경제 + 기타 세계(WXD). KEN, MUS, ZMB는 2026년판에 추가됨
   economies: [
     AUS, AUT, BEL, CAN, CHL, COL, CRI, CZE, DNK, EST, FIN, FRA, DEU, GRC, HUN, ISL, IRL, ISR, ITA,
     JPN, KOR, LVA, LTU, LUX, MEX, NLD, NZL, NOR, POL, PRT, SVK, SVN, ESP, SWE, CHE, TUR, GBR, USA,
     AGO, ARG, BGD, BLR, BRA, BRN, BGR, KHM, CMR, CHN, CIV, HRV, CYP, COD, EGY, HKG, IND, IDN, JOR,
     KAZ, LAO, MYS, MLT, MAR, MMR, NGA, PAK, PER, PHL, ROU, RUS, STP, SAU, SEN, SGP, ZAF, TWN, THA,
-    TUN, UKR, ARE, VNM, WXD
+    TUN, UKR, ARE, VNM, KEN, MUS, ZMB, WXD
   ]
+  # 2026년판부터 '기타 세계'가 지역별 미분류 묶음으로 나뉘었다. 이 묶음은 MAINLV의 REF_AREA에는 없고
+  # EXGRVA의 원천·수출 지역과 MAINLV의 상대국으로만 나온다. 수집할 때 모두 WXD로 합쳐 기타 세계 하나로 다룬다.
+  rest_of_world_parts: [A2_X, A7_X, A9_X, E_O, F4_X, F6_X, O_O, S2_X, S3_X, S4_X, S7_X, S8_X]
   # TiVA가 직접 제공하는 지역 집계 (있는 것만 수집)
   aggregates: [W, EU27_2020, OECD, ASEAN, G20, APEC]
 
@@ -77,10 +80,11 @@ blocks:
     years: all
     max_obs: 400000
     dims:
-      VALUE_ADDED_SOURCE_AREA: [economies]
+      VALUE_ADDED_SOURCE_AREA: [economies, rest_of_world_parts]
       VALUE_ADDED_SOURCE_ACTIVITY: [detail, aggregates]
-      EXPORTING_AREA: [economies]
+      EXPORTING_AREA: [economies, rest_of_world_parts]
       EXPORTING_ACTIVITY: [_T]
+    fold: {codes: rest_of_world_parts, into: WXD}
     reduce: {source: VALUE_ADDED_SOURCE_AREA, exporter: EXPORTING_AREA}
 
   # 수출 대상국별 총수출과 최종수요 부가가치
@@ -91,24 +95,38 @@ blocks:
       MEASURE: [EXGR, FFD_DVA]
       REF_AREA: [economies]
       ACTIVITY: [partner]
-      COUNTERPART_AREA: [economies]
+      COUNTERPART_AREA: [economies, rest_of_world_parts]
+    fold: {codes: rest_of_world_parts, into: WXD}
 
   # 원천 경제별 부가가치 (후방). 수출 경제 × 수출 산업의 총수출에 들어간 원천 경제의 부가가치
   origin_backward:
     flow: EXGRVA
     years: partner
     dims:
-      VALUE_ADDED_SOURCE_AREA: [economies]
+      VALUE_ADDED_SOURCE_AREA: [economies, rest_of_world_parts]
       VALUE_ADDED_SOURCE_ACTIVITY: [_T]
-      EXPORTING_AREA: [economies]
+      EXPORTING_AREA: [economies, rest_of_world_parts]
       EXPORTING_ACTIVITY: [partner]
+    fold: {codes: rest_of_world_parts, into: WXD}
 
   # 원천 산업의 부가가치가 상대 경제 수출에 체화된 크기 (전방)
   origin_forward:
     flow: EXGRVA
     years: partner
     dims:
-      VALUE_ADDED_SOURCE_AREA: [economies]
+      VALUE_ADDED_SOURCE_AREA: [economies, rest_of_world_parts]
       VALUE_ADDED_SOURCE_ACTIVITY: [partner]
-      EXPORTING_AREA: [economies]
+      EXPORTING_AREA: [economies, rest_of_world_parts]
       EXPORTING_ACTIVITY: [_T]
+    fold: {codes: rest_of_world_parts, into: WXD}
+
+  # 기타 세계(WXD와 지역별 미분류 묶음)의 산업별 총수출과 국내부가가치. 원천 W = 총수출,
+  # 원천이 기타 세계인 부분의 합 = 기타 세계 전체를 한 경제로 본 국내부가가치. 묶음이 없는 판에서는 WXD만 받는다.
+  rest_levels:
+    flow: EXGRVA
+    years: all
+    dims:
+      VALUE_ADDED_SOURCE_AREA: [W, WXD, rest_of_world_parts]
+      VALUE_ADDED_SOURCE_ACTIVITY: [_T]
+      EXPORTING_AREA: [WXD, rest_of_world_parts]
+      EXPORTING_ACTIVITY: [detail, aggregates]

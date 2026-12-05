@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import io
+import os
 import itertools
 import re
 import sys
@@ -29,8 +30,13 @@ CFG = yaml.safe_load(open(ROOT / "config/tiva.yaml", encoding="utf-8"))
 GRP = yaml.safe_load(open(ROOT / "config/groups.yaml", encoding="utf-8"))
 
 ECON = CFG["codes"]["economies"]
+# 2026년판처럼 기타 세계를 지역별 미분류 묶음으로 나눈다 (MOCK_ROW_PARTS=0이면 2025년판처럼 묶음 없음).
+# 묶음은 MAINLV·MAINSH의 REF_AREA에는 없고 상대국과 EXGRVA 지역에만 있다.
+PARTS = CFG["codes"].get("rest_of_world_parts", []) if os.environ.get("MOCK_ROW_PARTS", "1") != "0" else []
+GEN = ECON + PARTS                     # 합성 자료를 만드는 단위
 AGG = ["W", "EU27_2020", "OECD", "ASEAN", "G20", "APEC"]
-AREAS = ECON + AGG
+AREAS = ECON + AGG                     # MAINLV, MAINSH의 REF_AREA
+VA_AREAS = GEN + AGG
 DETAIL = CFG["activities"]["detail"]
 ACT_AGG = {
     "_T": DETAIL,
@@ -53,7 +59,7 @@ SH_UNITS = ["PT_EXGR", "PT_EXGR_T", "PT_EXGR_DVA", "PT_VA"]
 MAIN_DIMS = ["MEASURE", "REF_AREA", "ACTIVITY", "COUNTERPART_AREA", "UNIT_MEASURE", "FREQ"]
 VA_DIMS = ["MEASURE", "VALUE_ADDED_SOURCE_AREA", "VALUE_ADDED_SOURCE_ACTIVITY", "EXPORTING_AREA", "EXPORTING_ACTIVITY",
            "UNIT_MEASURE", "FREQ"]
-PARTNERS = AREAS + ["DXD"]
+PARTNERS = VA_AREAS + ["DXD"]
 FLOWS = {
     "DSD_TIVA_MAINLV@DF_MAINLV": ("Trade in Value Added (TiVA) 2025 edition: Principal Indicators, levels", MAIN_DIMS,
                                   {"MEASURE": LV_MEASURES, "REF_AREA": AREAS, "ACTIVITY": ACTS, "COUNTERPART_AREA": PARTNERS,
@@ -62,14 +68,14 @@ FLOWS = {
                                   {"MEASURE": SH_MEASURES, "REF_AREA": AREAS, "ACTIVITY": ACTS, "COUNTERPART_AREA": PARTNERS,
                                    "UNIT_MEASURE": SH_UNITS, "FREQ": ["A"]}),
     "DSD_TIVA_EXGRVA@DF_EXGRVA": ("Trade in Value Added (TiVA) 2025 edition: Origin of value added in gross exports", VA_DIMS,
-                                  {"MEASURE": ["EXGRVA"], "VALUE_ADDED_SOURCE_AREA": AREAS, "VALUE_ADDED_SOURCE_ACTIVITY": ACTS,
-                                   "EXPORTING_AREA": AREAS, "EXPORTING_ACTIVITY": ACTS, "UNIT_MEASURE": ["USD"], "FREQ": ["A"]}),
+                                  {"MEASURE": ["EXGRVA"], "VALUE_ADDED_SOURCE_AREA": VA_AREAS, "VALUE_ADDED_SOURCE_ACTIVITY": ACTS,
+                                   "EXPORTING_AREA": VA_AREAS, "EXPORTING_ACTIVITY": ACTS, "UNIT_MEASURE": ["USD"], "FREQ": ["A"]}),
     "DSD_TIVA_FDVA@DF_FDVA": ("Trade in Value Added (TiVA) 2025 edition: Origin of value added in final demand", VA_DIMS, None),
     "DSD_TIVA_MAINLV@DF_MAINLV_2023": ("Trade in Value Added (TiVA) 2023 edition: Principal Indicators, levels", MAIN_DIMS, None),
 }
 
 AGG_MEMBERS = {
-    "W": ECON,
+    "W": GEN,
     "EU27_2020": GRP["regions"]["EU"]["members"],
     "OECD": ECON[:38],
     "ASEAN": ["BRN", "KHM", "IDN", "LAO", "MYS", "MMR", "PHL", "SGP", "THA", "VNM"],
@@ -80,8 +86,9 @@ AGG_MEMBERS = {
 }
 
 rng = np.random.default_rng(42)
-nE, nD, nY = len(ECON), len(DETAIL), len(YEARS)
+nE, nD, nY = len(GEN), len(DETAIL), len(YEARS)
 size = np.exp(rng.normal(10, 1.3, nE))
+size[len(ECON):] *= 0.25               # 미분류 묶음은 작게
 w_act = np.exp(rng.normal(0, 1.0, (nE, nD)))
 growth = np.exp(0.045 * (np.arange(nY) - 20) + rng.normal(0, 0.03, nY))
 EXGR_D = size[:, None, None] * w_act[:, :, None] * growth[None, None, :] / w_act.sum(1)[:, None, None] * 0.25
@@ -101,7 +108,7 @@ def _agg_acts(arr):
 def _agg_areas(arr):
     out = [arr]
     for code in AGG:
-        idx = [ECON.index(m) for m in AGG_MEMBERS[code]]
+        idx = [GEN.index(m) for m in AGG_MEMBERS[code]]
         out.append(arr[idx].sum(0, keepdims=True))
     return np.concatenate(out, axis=0)
 
@@ -121,9 +128,9 @@ pw = pw / pw.sum(1, keepdims=True)
 pw2 = size[None, :] * np.exp(rng.normal(0, 0.8, (nE, nE)))
 np.fill_diagonal(pw2, 0)
 pw2 = pw2 / pw2.sum(1, keepdims=True)
-AI = {a: i for i, a in enumerate(AREAS)}
+AI = {a: i for i, a in enumerate(VA_AREAS)}
 KI = {k: i for i, k in enumerate(ACTS)}
-EI = {e: i for i, e in enumerate(ECON)}
+EI = {e: i for i, e in enumerate(GEN)}
 
 
 def value(flow, c, yi):
@@ -145,6 +152,8 @@ def value(flow, c, yi):
     if flow.endswith("EXGRVA"):
         s, sa, e, ea = (c["VALUE_ADDED_SOURCE_AREA"], c["VALUE_ADDED_SOURCE_ACTIVITY"],
                         c["EXPORTING_AREA"], c["EXPORTING_ACTIVITY"])
+        if s == "W" and sa == "_T" and e in EI:   # 원천 세계 = 총수출
+            return EXGR[AI[e], KI[ea], yi]
         if s not in EI:
             return None
         if e == "W":            # 실제 API처럼 세계(W) 항목은 0

@@ -145,8 +145,9 @@ class Fetcher:
         return sel
 
     # ------------------------------------------------------------- download
-    def _cached(self, fs: FlowStructure, sel: dict, start: int, end: int, reduce: dict | None = None) -> pd.DataFrame:
-        tag = json.dumps([fs.flow.id, fs.flow.version, sel, start, end, reduce], sort_keys=True)
+    def _cached(self, fs: FlowStructure, sel: dict, start: int, end: int, reduce: dict | None = None,
+                fold: dict | None = None) -> pd.DataFrame:
+        tag = json.dumps([fs.flow.id, fs.flow.version, sel, start, end, reduce] + ([fold] if fold else []), sort_keys=True)
         path = self.cache_dir / (hashlib.sha256(tag.encode()).hexdigest()[:20] + ".parquet")
         if path.exists():
             return pd.read_parquet(path)
@@ -154,6 +155,8 @@ class Fetcher:
             df = self.client.data(fs, sel, start, end)
         except NoResults:
             df = empty_frame(fs.dims)
+        if fold:
+            df = fold_areas(df, fold["codes"], fold["into"])
         if reduce:
             df = reduce_foreign(df, reduce["source"], reduce["exporter"])
         df.to_parquet(path, index=False)
@@ -174,6 +177,9 @@ class Fetcher:
             return len(self.client.build_key(fs, s))
 
         reduce = block.get("reduce")
+        fold = block.get("fold")
+        if fold:
+            fold = {"codes": self.expand(fold["codes"]), "into": fold["into"]}
         max_obs = block.get("max_obs", src["max_obs_per_query"])
         queue = []
         for s, e in spans:
@@ -183,7 +189,7 @@ class Fetcher:
         while queue:
             sel_c, s, e = queue.pop(0)
             try:
-                df = self._cached(fs, sel_c, s, e, reduce)
+                df = self._cached(fs, sel_c, s, e, reduce, fold)
             except TooLarge:
                 halves = split_once(sel_c, s, e)
                 if not halves:
@@ -198,7 +204,7 @@ class Fetcher:
         dims = [c for c in out.columns if c not in ("year", "value", "unit_mult")]
         if block.get("years") == "partner":
             out = out[out["year"].isin(self.partner_years())]
-        if reduce and not out.empty:   # 수출 경제를 나눠 받은 조각의 부분합을 다시 더한다
+        if (reduce or fold) and not out.empty:   # 나눠 받은 조각의 부분합을 다시 더한다
             out = out.groupby(dims + ["year"], as_index=False, sort=False).agg(value=("value", "sum"), unit_mult=("unit_mult", "first"))
         out = out.drop_duplicates(subset=dims + ["year"]).sort_values(dims + ["year"]).reset_index(drop=True)
         for c in dims:
@@ -206,6 +212,19 @@ class Fetcher:
         if "MEASURE" in out:
             log.info("[%s] %s행, 지표별 행 수 %s", name, f"{len(out):,}", out["MEASURE"].value_counts().to_dict())
         return out
+
+
+def fold_areas(df: pd.DataFrame, codes: list[str], into: str) -> pd.DataFrame:
+    """지역 차원에서 codes에 속한 코드를 into 하나로 합친다 (예: 지역별 미분류 묶음 -> 기타 세계 WXD)."""
+    cols = [c for c in df.columns if "AREA" in c]
+    if df.empty or not cols or not df[cols].isin(codes).any().any():
+        return df
+    df = df.copy()
+    for c in cols:
+        df[c] = df[c].where(~df[c].isin(codes), into)
+    keys = [c for c in df.columns if c not in ("value", "unit_mult")]
+    out = df.groupby(keys, as_index=False, sort=False).agg(value=("value", "sum"), unit_mult=("unit_mult", "first"))
+    return out[df.columns.tolist()]
 
 
 def reduce_foreign(df: pd.DataFrame, source: str, exporter: str) -> pd.DataFrame:
