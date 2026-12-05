@@ -6,6 +6,9 @@ on:
       flow:
         description: "진단할 dataflow id"
         default: "DSD_TIVA_MAINLV@DF_MAINLV"
+      areas_year:
+        description: "지역 구성 진단 연도 (비우면 생략)"
+        default: ""
 
 permissions:
   contents: read
@@ -21,7 +24,11 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - name: 구조 응답 진단
+        if: ${{ inputs.areas_year == '' }}
         run: python tests/probe_oecd.py "${{ inputs.flow }}"
+      - name: 지역 구성 진단
+        if: ${{ inputs.areas_year != '' }}
+        run: python tests/probe_areas.py "${{ inputs.areas_year }}"
       - uses: actions/upload-artifact@v4
         with:
           name: probe-out
