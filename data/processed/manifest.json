@@ -1,5 +1,5 @@
 {
- "fetched_at": "2026-12-05T06:06:40+00:00",
+ "fetched_at": "2026-12-05T07:35:34+00:00",
  "source": "https://sdmx.oecd.org/public/rest",
  "agency": "OECD.STI.PIE",
  "edition": 2026,
@@ -26,7 +26,7 @@
  "blocks": {
   "levels": {
    "flow": "DSD_TIVA_MAINLV@DF_MAINLV",
-   "rows": 1160130,
+   "rows": 1200540,
    "measures": [
     "DFD_FVA",
     "EXGR",
@@ -40,7 +40,7 @@
   },
   "shares": {
    "flow": "DSD_TIVA_MAINSH@DF_MAINSH",
-   "rows": 433440,
+   "rows": 448560,
    "measures": [
     "EXGR_DVA",
     "EXGR_FVA",
@@ -49,14 +49,14 @@
   },
   "forward_source": {
    "flow": "DSD_TIVA_EXGRVA@DF_EXGRVA",
-   "rows": 46170,
+   "rows": 47880,
    "measures": [
     "EXGRVA"
    ]
   },
   "destination": {
    "flow": "DSD_TIVA_MAINLV@DF_MAINLV",
-   "rows": 944784,
+   "rows": 1016064,
    "measures": [
     "EXGR",
     "FFD_DVA"
@@ -64,14 +64,21 @@
   },
   "origin_backward": {
    "flow": "DSD_TIVA_EXGRVA@DF_EXGRVA",
-   "rows": 472392,
+   "rows": 508032,
    "measures": [
     "EXGRVA"
    ]
   },
   "origin_forward": {
    "flow": "DSD_TIVA_EXGRVA@DF_EXGRVA",
-   "rows": 472392,
+   "rows": 508032,
+   "measures": [
+    "EXGRVA"
+   ]
+  },
+  "rest_levels": {
+   "flow": "DSD_TIVA_EXGRVA@DF_EXGRVA",
+   "rows": 103740,
    "measures": [
     "EXGRVA"
    ]
@@ -90,7 +97,7 @@
   2023,
   2024
  ],
- "requests": 71,
+ "requests": 138,
  "signature": {
   "flows": [
    [
@@ -119,14 +126,15 @@
     "Trade in Value Added (TiVA) 2026 edition: Principal Indicators, shares"
    ]
   ],
-  "config": "458c961e06d277aa"
+  "config": "caaff70fa00b5540"
  },
  "hash": {
-  "levels": "3fecc5ce5cc1c051",
-  "shares": "fe763217e756afbb",
-  "forward_source": "578bae84e0595693",
-  "destination": "682f2bfa31c5c2bb",
-  "origin_backward": "1da59e67c232d1b1",
-  "origin_forward": "777d2078015b3858"
+  "levels": "c5d21cae812134b7",
+  "shares": "441fe32febcc1709",
+  "forward_source": "0f110ffae3844a67",
+  "destination": "46a1d7362bd894d7",
+  "origin_backward": "805d2908896d295f",
+  "origin_forward": "2b5391c9994d97a6",
+  "rest_levels": "c2b6193bfdeabbbe"
  }
 }
